@@ -13,7 +13,7 @@ from itertools import cycle
 
 import numpy as np
 from scipy.spatial.distance import squareform
-from scipy.linalg import inv, det
+from scipy.linalg import inv
 
 from skgstat import Variogram
 
@@ -141,8 +141,11 @@ def get_likelihood(variogram: Variogram) -> Callable:
         b = np.log((z - m).T @ A_inv @ (z - m))
 
         # get the log of determinant of A
-        D = np.log(det(A))
-        # np.log(0.0) is -inf, so we need to check for this
+        # slogdet does not underflow for large A
+        sign, D = np.linalg.slogdet(A)
+        if sign < 0:
+            D = np.nan
+        # slogdet returns -inf for a singular matrix
         if D == -np.inf:  # pragma: no cover
             # print a warning and return np.inf to not use these parameters
             print("Warning: D = -inf, returning np.inf")

@@ -83,11 +83,11 @@ def aic(variogram: Variogram) -> float:
     if params[-1] < 1e-6:
         k -= 1
 
-    # get maximum log-likelihood
-    log_like = like(params)
+    # get_likelihood returns the negative log-likelihood
+    nll = like(params)
 
     # return AIC
-    return 2 * k - 2 * log_like
+    return 2 * k + 2 * nll
 
 
 def bic(variogram: Variogram) -> float:
@@ -99,8 +99,8 @@ def bic(variogram: Variogram) -> float:
     if params[-1] < 1e-6:
         k -= 1
 
-    # get maximum log-likelihood
-    log_like = like(params)
+    # get_likelihood returns the negative log-likelihood
+    nll = like(params)
 
     # return BIC
-    return 2 * np.log(k) - 2 * log_like
+    return k * np.log(len(variogram.values)) + 2 * nll
