@@ -13,10 +13,7 @@ def _interpolate(idx: int, variogram) -> float:
     ok = OrdinaryKriging(variogram, coordinates=c, values=v)
 
     # interpolate Z[idx]
-    Z = ok.transform(
-        [variogram.coordinates[idx][0]],
-        [variogram.coordinates[idx][1]]
-    )
+    Z = ok.transform(*variogram.coordinates[[idx]].T)
 
     return (Z - variogram.values[idx])[0]
 
