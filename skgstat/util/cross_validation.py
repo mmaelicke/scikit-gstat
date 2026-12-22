@@ -75,6 +75,24 @@ def jacknife(
 
 
 def aic(variogram: Variogram) -> float:
+    """Akaike information criterion (AIC) for the fitted variogram.
+
+    ``AIC = 2 * k - 2 * ln(L)``, where ``L`` is the likelihood
+    at the fitted parameters and ``k`` is the number of fitted
+    parameters. The nugget is excluded from ``k`` if it is zero
+    or below ``1e-6``.
+
+    Parameters
+    ----------
+    variogram : Variogram
+        Fitted variogram to evaluate.
+
+    Returns
+    -------
+    float
+        AIC score. Lower values are better when comparing models
+        fitted to the same observations.
+    """
     like = get_likelihood(variogram)
 
     # get parameters
@@ -91,6 +109,25 @@ def aic(variogram: Variogram) -> float:
 
 
 def bic(variogram: Variogram) -> float:
+    """Bayesian information criterion (BIC) for the fitted variogram.
+
+    ``BIC = k * ln(n) - 2 * ln(L)``, where ``L`` is the likelihood
+    at the fitted parameters and ``k`` is the number of fitted
+    parameters. The nugget is excluded from ``k`` if it is zero
+    or below ``1e-6``.
+    ``n`` is the number of observations.
+
+    Parameters
+    ----------
+    variogram : Variogram
+        Fitted variogram to evaluate.
+
+    Returns
+    -------
+    float
+        BIC score. Lower values are better when comparing models
+        fitted to the same observations.
+    """
     like = get_likelihood(variogram)
 
     # get parameters

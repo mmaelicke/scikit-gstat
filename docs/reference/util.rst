@@ -12,6 +12,13 @@ Cross Validation
 
 .. autofunction:: skgstat.util.cross_validation.jacknife
 
+Information Criteria
+--------------------
+
+.. autofunction:: skgstat.util.cross_validation.aic
+
+.. autofunction:: skgstat.util.cross_validation.bic
+
 Uncertainty Propagation
 -----------------------
 
