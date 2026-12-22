@@ -2588,14 +2588,37 @@ class Variogram(object):
 
     @property
     def aic(self) -> float:
-        """
+        """Akaike information criterion (AIC) for the fitted variogram.
+
+        ``AIC = 2 * k - 2 * ln(L)``, where ``L`` is the likelihood
+        at the fitted parameters and ``k`` is the number of fitted
+        parameters. The nugget is excluded from ``k`` if it is zero
+        or below ``1e-6``.
+
+        Returns
+        -------
+        float
+            AIC score. Lower values are better when comparing models
+            fitted to the same observations.
         """
         from skgstat.util.cross_validation import aic
         return aic(self)
 
     @property
     def bic(self) -> float:
-        """
+        """Bayesian information criterion (BIC) for the fitted variogram.
+
+        ``BIC = k * ln(n) - 2 * ln(L)``, where ``L`` is the likelihood
+        at the fitted parameters and ``k`` is the number of fitted
+        parameters. The nugget is excluded from ``k`` if it is zero
+        or below ``1e-6``.
+        ``n`` is the number of observations.
+
+        Returns
+        -------
+        float
+            BIC score. Lower values are better when comparing models
+            fitted to the same observations.
         """
         from skgstat.util.cross_validation import bic
         return bic(self)

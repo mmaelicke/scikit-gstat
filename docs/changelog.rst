@@ -5,6 +5,17 @@ Changelog
 Version 1.1-rc
 ==============
 
+Version 1.0.28
+--------------
+
+- [Variogram] fixed the sign of ``Variogram.aic`` and ``Variogram.bic`` and corrected the BIC penalty
+  to ``k * ln(n)`` (`#221 <https://github.com/mmaelicke/scikit-gstat/issues/221>`_).
+  **Breaking change:** AIC and BIC values change and may lead to different model choices.
+  Lower values are better for both criteria.
+  The likelihood now uses ``slogdet`` to avoid returning ``-inf`` when the determinant underflows
+  for large samples (around 400 points or more). ``Variogram.aic`` still returns ``NaN`` for a
+  numerically singular matrix and raises ``ValueError`` for sums of models.
+
 Version 1.0.27
 --------------
 
