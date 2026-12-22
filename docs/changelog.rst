@@ -5,8 +5,8 @@ Changelog
 Version 1.1-rc
 ==============
 
-Unreleased
-----------
+Version 1.0.28
+--------------
 
 - [Variogram] fixed the sign of ``Variogram.aic`` and ``Variogram.bic`` and corrected the BIC penalty
   to ``k * ln(n)`` (`#221 <https://github.com/mmaelicke/scikit-gstat/issues/221>`_).
