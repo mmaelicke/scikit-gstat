@@ -212,6 +212,8 @@ class OrdinaryKriging:
             if variogram_descr["model"] == "harmonize":
                 variogram_descr["model"] = variogram._build_harmonized_model()
             variogram = variogram_descr
+        else:
+            self._description_model = variogram['model']
 
         self.sparse = sparse
 
@@ -445,7 +447,11 @@ class OrdinaryKriging:
             z = np.fromiter(map(self._estimator, range(len(self.transform_coords))), dtype=float)
         else:
             # the workers look the model up by name
-            model_name = getattr(self, '_model_name', '')
+            if hasattr(self, '_description_model'):
+                raise ValueError(
+                    f"n_jobs above 1 requires a Variogram instance for model '{self._description_model}'"
+                )
+            model_name = self._model_name
             if not hasattr(models, model_name):
                 raise ValueError(
                     f"n_jobs above 1 does not support the model '{model_name}'"
