@@ -92,6 +92,13 @@ def aic(variogram: Variogram) -> float:
     float
         AIC score. Lower values are better when comparing models
         fitted to the same observations.
+
+    Raises
+    ------
+    ValueError
+        If ``variogram`` uses a sum of models (e.g. ``'spherical+gaussian'``),
+        which is not supported by
+        :func:`get_likelihood <skgstat.util.likelihood.get_likelihood>`.
     """
     like = get_likelihood(variogram)
 
@@ -127,6 +134,13 @@ def bic(variogram: Variogram) -> float:
     float
         BIC score. Lower values are better when comparing models
         fitted to the same observations.
+
+    Raises
+    ------
+    ValueError
+        If ``variogram`` uses a sum of models (e.g. ``'spherical+gaussian'``),
+        which is not supported by
+        :func:`get_likelihood <skgstat.util.likelihood.get_likelihood>`.
     """
     like = get_likelihood(variogram)
 
