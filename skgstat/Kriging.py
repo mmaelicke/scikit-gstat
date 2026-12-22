@@ -48,84 +48,78 @@ def _kriging_multiprocess_worker(worker_data):
     Returns
     -------
     tuple
-        (estimation, sigma) or (nan, nan) on error
+        (estimation, sigma), or (nan, nan) if there are too few neighbors
+        or the kriging system cannot be solved
     """
+    coords, values, target_coords, model_name, coef, range_val, idx, kriging_params = worker_data
+
+    # Create fitted_model lambda LOCALLY in worker (not pickled!)
+    model_func = getattr(models, model_name)
+    fitted_model = lambda x: model_func(x, *coef)
+
+    # Extract parameters
+    min_points = kriging_params['min_points']
+    max_points = kriging_params['max_points']
+    dist_metric = kriging_params.get('dist_metric', 'euclidean')
+    dist_kwargs = kriging_params.get('dist_metric_kwargs', {})
+
+    # Set up solver
+    solver_name = kriging_params['solver']
+    if solver_name == 'inv':
+        solve_func = inv_solve
+    elif solver_name == 'numpy':
+        from numpy.linalg import solve as numpy_solve
+        solve_func = numpy_solve
+    elif solver_name == 'scipy':
+        from scipy.linalg import solve as scipy_solve
+        solve_func = scipy_solve
+
+    # Find neighboring points within range
+    coords_ms = MetricSpace(coords, dist_metric, dist_metric_kwargs=dist_kwargs)
+    target_ms = MetricSpace(
+        target_coords.reshape(1, -1), dist_metric, dist_metric_kwargs=dist_kwargs
+    )
+    pair_ms = MetricSpacePair(target_ms, coords_ms)
+
+    # Get indices of points within range
+    idx = pair_ms.find_closest(0, range_val, max_points)
+
+    if len(idx) < min_points:
+        return (float('nan'), float('nan'))
+
+    # Get coordinates, values, and distances for neighbors
+    neighbor_coords = coords[idx]
+    neighbor_values = values[idx]
+    dist_mat = coords_ms.diagonal(idx)
+
+    # Build kriging matrix. Both modes calculate the semivariances directly.
+    # The result is condensed, squareform is applied once below.
+    gamma_matrix = fitted_model(dist_mat)
+
+    # Add Lagrange multiplier row/column
+    n = len(neighbor_coords)
+    gamma_matrix = np.concatenate((squareform(gamma_matrix), np.ones((n, 1))), axis=1)
+    gamma_matrix = np.concatenate((gamma_matrix, np.ones((1, n + 1))), axis=0)
+    gamma_matrix[-1, -1] = 0
+
+    # Calculate distances from target to neighbors
+    target_distances = Variogram.wrapped_distance_function(
+        dist_metric,
+        np.concatenate(([target_coords], neighbor_coords)),
+        **dist_kwargs
+    )[:n]  # Only distances to neighbors
+
+    # Calculate semivariances for target-neighbor pairs
+    gamma_vec = fitted_model(target_distances)
+    b = np.concatenate((gamma_vec, [1]))
+
+    # Solve the kriging system
     try:
-        coords, values, target_coords, model_name, coef, range_val, idx, kriging_params = worker_data
-
-        # Create fitted_model lambda LOCALLY in worker (not pickled!)
-        model_func = getattr(models, model_name)
-        fitted_model = lambda x: model_func(x, *coef)
-
-        # Extract parameters
-        min_points = kriging_params['min_points']
-        max_points = kriging_params['max_points']
-        mode = kriging_params['mode']
-        dist_metric = kriging_params.get('dist_metric', 'euclidean')
-        dist_kwargs = kriging_params.get('dist_metric_kwargs', {})
-
-        # Set up solver
-        solver_name = kriging_params['solver']
-        if solver_name == 'inv':
-            solve_func = inv_solve
-        elif solver_name == 'numpy':
-            from numpy.linalg import solve as numpy_solve
-            solve_func = numpy_solve
-        elif solver_name == 'scipy':
-            from scipy.linalg import solve as scipy_solve
-            solve_func = scipy_solve
-
-        # Find neighboring points within range
-        coords_ms = MetricSpace(coords, dist_metric)
-        target_ms = MetricSpace(target_coords.reshape(1, -1), dist_metric)
-        pair_ms = MetricSpacePair(target_ms, coords_ms)
-
-        # Get indices of points within range
-        idx = pair_ms.find_closest(0, range_val, max_points)
-
-        if len(idx) < min_points:
-            return (float('nan'), float('nan'))
-
-        # Get coordinates, values, and distances for neighbors
-        neighbor_coords = coords[idx]
-        neighbor_values = values[idx]
-        dist_mat = coords_ms.diagonal(idx)
-
-        # Build kriging matrix
-        if mode == 'exact':
-            # Calculate semivariances for all pairs
-            gamma_matrix = squareform(fitted_model(dist_mat))
-        else:
-            # For estimate mode, use direct calculation (simplified)
-            gamma_matrix = fitted_model(dist_mat)
-
-        # Add Lagrange multiplier row/column
-        n = len(neighbor_coords)
-        gamma_matrix = np.concatenate((squareform(gamma_matrix), np.ones((n, 1))), axis=1)
-        gamma_matrix = np.concatenate((gamma_matrix, np.ones((1, n + 1))), axis=0)
-        gamma_matrix[-1, -1] = 0
-
-        # Calculate distances from target to neighbors
-        target_distances = Variogram.wrapped_distance_function(
-            dist_metric,
-            np.concatenate(([target_coords], neighbor_coords)),
-            **dist_kwargs
-        )[:n]  # Only distances to neighbors
-
-        # Calculate semivariances for target-neighbor pairs
-        gamma_vec = fitted_model(target_distances)
-        b = np.concatenate((gamma_vec, [1]))
-
-        # Solve the kriging system
-        try:
-            weights = solve_func(gamma_matrix, b)
-            estimation = np.sum(weights[:-1] * neighbor_values)
-            sigma = np.sum(weights[:-1] * gamma_vec) + weights[-1]
-            return (estimation, sigma)
-        except (LinAlgError, ValueError):
-            return (float('nan'), float('nan'))
-
-    except Exception:
+        weights = solve_func(gamma_matrix, b)
+        estimation = np.sum(weights[:-1] * neighbor_values)
+        sigma = np.sum(weights[:-1] * gamma_vec) + weights[-1]
+        return (estimation, sigma)
+    except (LinAlgError, ValueError):
         return (float('nan'), float('nan'))
 
 
@@ -180,7 +174,7 @@ class OrdinaryKriging:
             Has to be one of 'exact' or 'estimate'. In exact mode (default)
             the variogram matrix will be calculated from scratch in each
             iteration. This gives an exact solution, but it is also slower.
-            In estimate mode, a set of semivariances is pre-calculated and
+            In serial estimate mode, a set of semivariances is pre-calculated and
             the closest value will be used. This is significantly faster,
             but the estimation quality is dependent on the given precision.
         precision : int
@@ -191,7 +185,11 @@ class OrdinaryKriging:
         solver : str
             Do not change this argument
         n_jobs : int
-            Number of processes to be started in multiprocessing.
+            Use 1 or None for serial execution. A positive integer greater
+            than 1 starts that many worker processes. Workers require a
+            Variogram instance and a model available by name in skgstat.models.
+            They evaluate semivariances directly even in estimate mode, so
+            precision has no effect and results may differ from serial estimates.
         perf : bool
             If True, the different parts of the algorithm will record their
             processing time. This is meant to be used for optimization and
@@ -218,6 +216,8 @@ class OrdinaryKriging:
             if variogram_descr["model"] == "harmonize":
                 variogram_descr["model"] = variogram._build_harmonized_model()
             variogram = variogram_descr
+        else:
+            self._description_model = variogram['model']
 
         self.sparse = sparse
 
@@ -420,7 +420,16 @@ class OrdinaryKriging:
         Returns
         -------
         Z : numpy.array
-            Array of estimates
+            Array of estimates. Kriging variances are stored in ``sigma``.
+            Locations with too few neighbors or a singular system yield NaN.
+
+        Raises
+        ------
+        ValueError
+            If the process count is nonpositive (including -1), or parallel
+            execution receives a variogram description or an unsupported
+            model such as harmonize. Errors while building the kriging
+            matrix in a worker propagate to the caller.
 
         """
         # reset the internal error counters
@@ -450,6 +459,17 @@ class OrdinaryKriging:
         if self.n_jobs is None or self.n_jobs == 1:
             z = np.fromiter(map(self._estimator, range(len(self.transform_coords))), dtype=float)
         else:
+            # the workers look the model up by name
+            if hasattr(self, '_description_model'):
+                raise ValueError(
+                    f"n_jobs above 1 requires a Variogram instance for model '{self._description_model}'"
+                )
+            model_name = self._model_name
+            if not hasattr(models, model_name):
+                raise ValueError(
+                    f"n_jobs above 1 does not support the model '{model_name}'"
+                )
+
             # True multiprocessing - create lambdas locally in workers
             worker_data = [self._prepare_worker_data(idx) for idx in range(len(self.transform_coords))]
 

@@ -15,6 +15,16 @@ Version 1.0.28
   The likelihood now uses ``slogdet`` to avoid returning ``-inf`` when the determinant underflows
   for large samples (around 400 points or more). ``Variogram.aic`` still returns ``NaN`` for a
   numerically singular matrix and raises ``ValueError`` for sums of models.
+- [Kriging] fixed :class:`OrdinaryKriging <skgstat.OrdinaryKriging>` returning only ``NaN``
+  in ``exact`` mode with ``n_jobs > 1``. Workers applied ``squareform`` twice. Estimates
+  and ``sigma`` now match ``n_jobs=1``
+  (`#201 <https://github.com/mmaelicke/scikit-gstat/issues/201>`_,
+  `#216 <https://github.com/mmaelicke/scikit-gstat/issues/216>`_).
+  Workers now pass metric parameters such as Minkowski's ``p`` to the neighbor search,
+  which can change results in ``estimate`` mode. Workers still evaluate the model directly
+  in both modes. Errors such as a ``ValueError`` during matrix construction now propagate
+  instead of producing ``NaN``. Models that workers cannot resolve by name (e.g. ``harmonize``)
+  raise ``ValueError`` with ``n_jobs > 1``. Passing ``n_jobs=-1`` still raises ``ValueError``.
 
 Version 1.0.27
 --------------

@@ -4,7 +4,7 @@ import warnings
 
 import numpy as np
 from numpy.testing import assert_array_almost_equal
-from skgstat import Variogram, OrdinaryKriging
+from skgstat import MetricSpace, Variogram, OrdinaryKriging
 
 
 class TestKrigingWarnings(unittest.TestCase):
@@ -254,6 +254,60 @@ class TestPerformance(unittest.TestCase):
         self.ok.mode = 'estimate'
         self.ok.solver = 'inv'
         self._run_benchmark(points=2000)
+
+
+class TestKrigingMultiprocessing(unittest.TestCase):
+    def test_n_jobs_matches_single_process(self):
+        rng = np.random.default_rng(42)
+        c = rng.uniform(0, 10, (60, 2))
+        v = np.sin(c[:, 0]) + rng.normal(0, .1, 60)
+        V = Variogram(c, v, maxlag=6)
+        target = ([3., 5., 7.], [4., 5., 6.])
+
+        single = OrdinaryKriging(V)
+        multi = OrdinaryKriging(V, n_jobs=2)
+
+        expected = single.transform(*target)
+        self.assertTrue(np.isfinite(expected).any())
+        self.assertTrue(np.isfinite(single.sigma).any())
+        assert_array_almost_equal(multi.transform(*target), expected)
+        assert_array_almost_equal(multi.sigma, single.sigma)
+
+    def test_n_jobs_uses_metric_parameters(self):
+        rng = np.random.default_rng(1)
+        c = rng.uniform(0, 10, (60, 2))
+        v = np.sin(c[:, 0]) + rng.normal(0, .1, 60)
+        space = MetricSpace(c, 'minkowski', dist_metric_kwargs={'p': 3})
+        V = Variogram(space, v, dist_func='minkowski', maxlag=5)
+        target = rng.uniform(0, 10, (15, 2)).T
+
+        single = OrdinaryKriging(V)
+        multi = OrdinaryKriging(V, n_jobs=2)
+
+        expected = single.transform(*target)
+        self.assertTrue(np.isfinite(expected).any())
+        self.assertTrue(np.isfinite(single.sigma).any())
+        assert_array_almost_equal(multi.transform(*target), expected)
+        assert_array_almost_equal(multi.sigma, single.sigma)
+
+    def test_n_jobs_rejects_variogram_description(self):
+        rng = np.random.default_rng(1)
+        c = rng.uniform(0, 10, (60, 2))
+        v = np.sin(c[:, 0])
+        V = Variogram(c, v, model='spherical')
+        ok = OrdinaryKriging(V.describe(), coordinates=c, values=v, n_jobs=2)
+
+        with self.assertRaisesRegex(ValueError, 'Variogram instance.*spherical'):
+            ok.transform([3.], [4.])
+
+    def test_n_jobs_rejects_unsupported_model(self):
+        rng = np.random.default_rng(1)
+        c = rng.uniform(0, 10, (60, 2))
+        V = Variogram(c, np.sin(c[:, 0]), model='harmonize', maxlag=6)
+        ok = OrdinaryKriging(V, n_jobs=2)
+
+        with self.assertRaisesRegex(ValueError, 'harmonize'):
+            ok.transform([3., 5.], [4., 5.])
 
 
 if __name__ == '__main__':  # pragma: no cover
