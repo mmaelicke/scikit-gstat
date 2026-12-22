@@ -267,7 +267,10 @@ class TestKrigingMultiprocessing(unittest.TestCase):
         single = OrdinaryKriging(V)
         multi = OrdinaryKriging(V, n_jobs=2)
 
-        assert_array_almost_equal(multi.transform(*target), single.transform(*target))
+        expected = single.transform(*target)
+        self.assertTrue(np.isfinite(expected).any())
+        self.assertTrue(np.isfinite(single.sigma).any())
+        assert_array_almost_equal(multi.transform(*target), expected)
         assert_array_almost_equal(multi.sigma, single.sigma)
 
     def test_n_jobs_uses_metric_parameters(self):
@@ -281,8 +284,21 @@ class TestKrigingMultiprocessing(unittest.TestCase):
         single = OrdinaryKriging(V)
         multi = OrdinaryKriging(V, n_jobs=2)
 
-        assert_array_almost_equal(multi.transform(*target), single.transform(*target))
+        expected = single.transform(*target)
+        self.assertTrue(np.isfinite(expected).any())
+        self.assertTrue(np.isfinite(single.sigma).any())
+        assert_array_almost_equal(multi.transform(*target), expected)
         assert_array_almost_equal(multi.sigma, single.sigma)
+
+    def test_n_jobs_rejects_variogram_description(self):
+        rng = np.random.default_rng(1)
+        c = rng.uniform(0, 10, (60, 2))
+        v = np.sin(c[:, 0])
+        V = Variogram(c, v, model='spherical')
+        ok = OrdinaryKriging(V.describe(), coordinates=c, values=v, n_jobs=2)
+
+        with self.assertRaisesRegex(ValueError, 'Variogram instance.*spherical'):
+            ok.transform([3.], [4.])
 
     def test_n_jobs_rejects_unsupported_model(self):
         rng = np.random.default_rng(1)
