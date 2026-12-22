@@ -2,6 +2,8 @@ import pytest
 import os
 import numpy as np
 import pandas as pd
+from scipy.spatial.distance import pdist, squareform
+from scipy.stats import multivariate_normal
 
 from skgstat import Variogram
 from skgstat import data
@@ -118,3 +120,37 @@ def test_propagate_many_targets():
     conf_exp, conf_par = conf_list
     assert conf_exp.shape == (12, 3)
     assert conf_par.shape == (3, 3)
+
+
+def _random_variogram(n: int) -> Variogram:
+    rng = np.random.default_rng(1)
+    c = rng.uniform(0, 10, (n, 2))
+    v = np.sin(c[:, 0]) + rng.normal(0, .1, n)
+    return Variogram(c, v, model='exponential', maxlag=6)
+
+
+def test_information_criteria():
+    V = _random_variogram(60)
+    n = len(V.values)
+
+    # reference: multivariate normal log-likelihood with GLS mean
+    A = squareform(np.exp(-3 * pdist(V.coordinates) / V.parameters[0]))
+    np.fill_diagonal(A, 1)
+    ones = np.ones(n)
+    w = np.linalg.solve(A, ones)
+    mean = w @ V.values / w.sum()
+    res = V.values - mean
+    var = res @ np.linalg.solve(A, res) / n
+    loglike = multivariate_normal(ones * mean, var * A).logpdf(V.values)
+
+    # range and sill are fitted, the nugget is zero: k = 2
+    assert V.aic == pytest.approx(2 * 2 - 2 * loglike)
+    assert V.bic == pytest.approx(2 * np.log(n) - 2 * loglike)
+
+
+def test_information_criteria_large_sample():
+    # det(A) underflows to zero for this sample size
+    V = _random_variogram(600)
+
+    assert np.isfinite(V.aic)
+    assert np.isfinite(V.bic)
