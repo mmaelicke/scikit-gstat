@@ -174,7 +174,7 @@ class OrdinaryKriging:
             Has to be one of 'exact' or 'estimate'. In exact mode (default)
             the variogram matrix will be calculated from scratch in each
             iteration. This gives an exact solution, but it is also slower.
-            In estimate mode, a set of semivariances is pre-calculated and
+            In serial estimate mode, a set of semivariances is pre-calculated and
             the closest value will be used. This is significantly faster,
             but the estimation quality is dependent on the given precision.
         precision : int
@@ -185,7 +185,11 @@ class OrdinaryKriging:
         solver : str
             Do not change this argument
         n_jobs : int
-            Number of processes to be started in multiprocessing.
+            Use 1 or None for serial execution. A positive integer greater
+            than 1 starts that many worker processes. Workers require a
+            Variogram instance and a model available by name in skgstat.models.
+            They evaluate semivariances directly even in estimate mode, so
+            precision has no effect and results may differ from serial estimates.
         perf : bool
             If True, the different parts of the algorithm will record their
             processing time. This is meant to be used for optimization and
@@ -416,7 +420,16 @@ class OrdinaryKriging:
         Returns
         -------
         Z : numpy.array
-            Array of estimates
+            Array of estimates. Kriging variances are stored in ``sigma``.
+            Locations with too few neighbors or a singular system yield NaN.
+
+        Raises
+        ------
+        ValueError
+            If the process count is nonpositive (including -1), or parallel
+            execution receives a variogram description or an unsupported
+            model such as harmonize. Errors while building the kriging
+            matrix in a worker propagate to the caller.
 
         """
         # reset the internal error counters
