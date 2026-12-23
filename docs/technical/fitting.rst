@@ -24,6 +24,7 @@ recommended.
 .. ipython:: python
 
     from scipy.optimize import curve_fit
+    import matplotlib
     import matplotlib.pyplot as plt
     plt.style.use('ggplot')
     import numpy as np
@@ -157,7 +158,7 @@ least squares cost function to:
 
 .. ipython:: python
 
-    cm = plt.get_cmap('autumn_r')
+    cm = matplotlib.colormaps['autumn_r']
     sigma = np.ones(len(x))
 
     fig, ax = plt.subplots(1, 1, figsize=(7, 5))
@@ -201,7 +202,7 @@ variograms used so far.
 
 .. ipython:: python
 
-    cm = plt.get_cmap('gist_earth')
+    cm = matplotlib.colormaps['gist_earth']
 
     # increase the distance by one, to avoid zeros
     X = np.asarray([(_ + 1) for _ in x])

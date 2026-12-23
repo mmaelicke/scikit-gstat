@@ -1,4 +1,5 @@
 import numpy as np
+import matplotlib
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from scipy.spatial.distance import squareform
@@ -52,7 +53,7 @@ def matplotlib_pair_field(
     lines = __calculate_plot_data(variogram, points)
 
     # align the colors
-    colors = plt.cm.get_cmap(cmap)(np.linspace(0, 1, len(lines)))
+    colors = matplotlib.colormaps.get_cmap(cmap)(np.linspace(0, 1, len(lines)))
     colors[:, 3] = alpha
 
     # get the figure and ax object

@@ -1,9 +1,15 @@
 import unittest
 
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.axes
+import matplotlib.figure
+import matplotlib.pyplot as plt
+from matplotlib.collections import LineCollection
 import numpy as np
 from numpy.testing import assert_array_almost_equal
 
-from skgstat import DirectionalVariogram, Variogram
+from skgstat import DirectionalVariogram, Variogram, plotting
 
 
 class TestDirectionalVariogramInstantiation(unittest.TestCase):
@@ -133,6 +139,55 @@ class TestDirectionalVariogramMethods(unittest.TestCase):
             [63.4, 26.6],
             decimal=1
         )
+
+
+class TestDirectionalVariogramPlotting(unittest.TestCase):
+    def setUp(self):
+        self._prev_backend = plotting.backend()
+        plotting.backend('matplotlib')
+        np.random.seed(42)
+        self.c = np.random.gamma(15, 6, (40, 2))
+        np.random.seed(42)
+        self.v = np.random.normal(5, 1, 40)
+        self.dv = DirectionalVariogram(
+            self.c, self.v, azimuth=0, tolerance=45, directional_model='triangle'
+        )
+
+    def tearDown(self):
+        plt.close('all')
+        plotting.backend(self._prev_backend)
+
+    def test_pair_field_default(self):
+        fig = self.dv.pair_field()
+
+        self.assertIsInstance(fig, matplotlib.figure.Figure)
+        self.assertEqual(len(fig.axes), 1)
+        ax = fig.axes[0]
+        self.assertIsInstance(ax, matplotlib.axes.Axes)
+        line_collections = [c for c in ax.collections if isinstance(c, LineCollection)]
+        self.assertEqual(len(line_collections), 1)
+        self.assertGreater(len(line_collections[0].get_segments()), 0)
+        assert_array_almost_equal(line_collections[0].get_colors()[:, 3], 0.3)
+
+    def test_pair_field_existing_axes(self):
+        fig_in, ax = plt.subplots(1, 1)
+        fig_out = self.dv.pair_field(ax=ax, cmap='viridis', points=[0, 1], alpha=0.5)
+
+        self.assertIs(fig_out, fig_in)
+        self.assertIn(ax, fig_out.axes)
+        line_collections = [c for c in ax.collections if isinstance(c, LineCollection)]
+        self.assertEqual(len(line_collections), 1)
+        assert_array_almost_equal(line_collections[0].get_colors()[:, 3], 0.5)
+
+    def test_pair_field_colormap_instance(self):
+        cmap = matplotlib.colormaps['plasma']
+        fig = self.dv.pair_field(cmap=cmap, add_points=False)
+
+        self.assertIsInstance(fig, matplotlib.figure.Figure)
+        self.assertEqual(len(fig.axes), 1)
+        ax = fig.axes[0]
+        self.assertEqual(len(ax.collections), 1)
+        self.assertIsInstance(ax.collections[0], LineCollection)
 
 
 if __name__ == '__main__':
