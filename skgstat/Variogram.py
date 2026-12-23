@@ -2600,6 +2600,13 @@ class Variogram(object):
         float
             AIC score. Lower values are better when comparing models
             fitted to the same observations.
+
+        Raises
+        ------
+        ValueError
+            If the variogram uses a sum of models (e.g. ``'spherical+gaussian'``),
+            which is not supported by AIC/BIC and
+            :func:`get_likelihood <skgstat.util.likelihood.get_likelihood>`.
         """
         from skgstat.util.cross_validation import aic
         return aic(self)
@@ -2619,6 +2626,13 @@ class Variogram(object):
         float
             BIC score. Lower values are better when comparing models
             fitted to the same observations.
+
+        Raises
+        ------
+        ValueError
+            If the variogram uses a sum of models (e.g. ``'spherical+gaussian'``),
+            which is not supported by AIC/BIC and
+            :func:`get_likelihood <skgstat.util.likelihood.get_likelihood>`.
         """
         from skgstat.util.cross_validation import bic
         return bic(self)

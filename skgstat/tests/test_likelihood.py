@@ -1,6 +1,7 @@
 import inspect
 
 import numpy as np
+import pytest
 from scipy.optimize import minimize
 
 import skgstat as skg
@@ -76,3 +77,37 @@ def test_likelihood():
 
     # the result and p0 should be different
     assert not np.allclose(res.x, p0, rtol=1e-3)
+
+
+@pytest.mark.parametrize(
+    'model_name, expected_name',
+    [
+        ('spherical+gaussian', 'spherical+gaussian'),
+        ('Spherical + Gaussian', 'spherical+gaussian'),
+        ('spherical+gaussian+cubic', 'spherical+gaussian+cubic'),
+    ],
+)
+def test_get_likelihood_sum_models_unsupported(model_name, expected_name):
+    """get_likelihood should reject sum models early with a clear ValueError."""
+    rng = np.random.default_rng(1)
+    c = rng.uniform(0, 10, (40, 2))
+    v = np.sin(c[:, 0]) + rng.normal(0, .1, 40)
+    vario = skg.Variogram(c, v, model=model_name, maxlag=6)
+
+    with pytest.raises(ValueError, match=r'do not support sum models') as exc:
+        li.get_likelihood(vario)
+
+    assert expected_name in str(exc.value)
+
+
+def test_get_likelihood_sum_model_callable_unsupported():
+    """Sum models built via _build_sum_models and passed as callable are also rejected."""
+    rng = np.random.default_rng(1)
+    c = rng.uniform(0, 10, (40, 2))
+    v = np.sin(c[:, 0]) + rng.normal(0, .1, 40)
+    vario = skg.Variogram(c, v, model='spherical', maxlag=6)
+    sum_fn = vario._build_sum_models('spherical+gaussian')
+    vario.model = sum_fn
+
+    with pytest.raises(ValueError, match=r'do not support sum models'):
+        li.get_likelihood(vario)

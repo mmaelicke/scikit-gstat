@@ -98,6 +98,12 @@ def get_likelihood(variogram: Variogram) -> Callable:
     :func:`Stable <skgstat.models.stable>` models, the parameters include
     an additional parameter ``s``, which is the smoothness parameter.
 
+    Raises
+    ------
+    ValueError
+        If ``variogram`` uses a sum of models (e.g. ``'spherical+gaussian'``).
+        Sum models are not supported by ``get_likelihood``, AIC, or BIC.
+
     Example
     -------
 
@@ -111,6 +117,16 @@ def get_likelihood(variogram: Variogram) -> Callable:
     specify bounds for the parameter space.
 
     """
+    model_name = getattr(variogram, '_model_name', None)
+    if (isinstance(model_name, str) and '+' in model_name) or (
+        getattr(variogram.model, '__name__', None) == 'sum_models'
+    ):
+        model_label = model_name if isinstance(model_name, str) else 'sum_models'
+        raise ValueError(
+            f"get_likelihood, AIC and BIC do not support sum models "
+            f"(got '{model_label}')."
+        )
+
     # extract the current data
     values = variogram.values
     # TODO: there is a bug as this is not working:

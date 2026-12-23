@@ -154,3 +154,19 @@ def test_information_criteria_large_sample():
 
     assert np.isfinite(V.aic)
     assert np.isfinite(V.bic)
+
+
+@pytest.mark.parametrize('model_name', ['spherical+gaussian', 'matern+stable'])
+def test_information_criteria_sum_models_unsupported(model_name):
+    rng = np.random.default_rng(1)
+    c = rng.uniform(0, 10, (60, 2))
+    v = np.sin(c[:, 0]) + rng.normal(0, .1, 60)
+    V = Variogram(c, v, model=model_name, maxlag=6)
+
+    with pytest.raises(ValueError, match=r'do not support sum models') as exc_aic:
+        _ = V.aic
+    assert model_name in str(exc_aic.value)
+
+    with pytest.raises(ValueError, match=r'do not support sum models') as exc_bic:
+        _ = V.bic
+    assert model_name in str(exc_bic.value)
