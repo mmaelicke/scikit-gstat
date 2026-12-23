@@ -5,6 +5,22 @@ Changelog
 Version 1.1-rc
 ==============
 
+Version 1.0.29
+--------------
+
+- [plotting] fixed :func:`DirectionalVariogram.pair_field <skgstat.DirectionalVariogram.pair_field>`, which
+  raised an ``AttributeError`` with matplotlib 3.9 and newer, because ``plt.cm.get_cmap`` was removed.
+  The colormap is now taken from ``matplotlib.colormaps``
+  (`#226 <https://github.com/mmaelicke/scikit-gstat/pull/226>`_).
+- [Variogram] :func:`get_likelihood <skgstat.util.likelihood.get_likelihood>`, ``Variogram.aic`` and
+  ``Variogram.bic`` reject sums of models (e.g. ``'spherical+gaussian'``) with a ``ValueError`` that names
+  the model, instead of ``ValueError: too many values to unpack``. Sums of models are still not supported
+  (`#227 <https://github.com/mmaelicke/scikit-gstat/pull/227>`_).
+- [docs] fixed ``versionadded``, ``versionchanged`` and ``deprecated`` directives that said ``1.1`` for
+  changes released with 1.0.25 (cross-variograms) and 1.0.26 (``SpatioTemporalVariogram``)
+  (`#225 <https://github.com/mmaelicke/scikit-gstat/pull/225>`_).
+- [docs] the fitting documentation uses ``matplotlib.colormaps`` instead of ``plt.get_cmap``.
+
 Version 1.0.28
 --------------
 
