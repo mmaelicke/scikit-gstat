@@ -1429,6 +1429,20 @@ class TestVariogramMethods(unittest.TestCase):
         V.set_model('stable+cubic')
         assert_array_almost_equal(V.parameters, param2, decimal=2)
 
+    def test_describe_sum_model_nugget(self):
+        V = self.V.clone()
+        V.use_nugget = True
+        V.set_model('exponential+spherical')
+        d = V.describe()
+
+        self.assertEqual(d['nugget_1'], 0)
+        self.assertEqual(d['nugget_2'], V.cof[-1])
+        self.assertEqual(d['normalized_nugget_1'], 0)
+
+        # sills and nuggets add up to the model value at large distance
+        total = d['sill_1'] + d['sill_2'] + d['nugget_1'] + d['nugget_2']
+        self.assertAlmostEqual(total, V.fitted_model(np.array([1e6]))[0])
+
     def test_parameter_property_custom_model(self):
         V = self.V.clone()
 
