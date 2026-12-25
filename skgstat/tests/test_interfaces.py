@@ -316,6 +316,22 @@ class TestGstoolsAllModels(unittest.TestCase):
             model.variogram(xi), yi, decimal=2
         )
 
+    @unittest.skipUnless(GSTOOLS_AVAILABLE, 'GSTools not installed')
+    def test_export_with_nugget(self):
+        for name in ('spherical', 'stable', 'matern'):
+            variogram = Variogram(
+                self.c, self.v, model=name, fit_method='manual',
+                fit_range=10., fit_sill=5., fit_shape=1.5,
+                use_nugget=True, fit_nugget=2.
+            )
+            model = variogram.to_gstools()
+            self.assertEqual(model.var, 5.)
+            self.assertEqual(model.nugget, 2.)
+            distances = np.array([1., 5., 10., 20.])
+            np.testing.assert_allclose(
+                model.variogram(distances), variogram.transform(distances)
+            )
+
     def test_stable_model(self):
         self.assert_model('stable')
 
