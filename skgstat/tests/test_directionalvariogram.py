@@ -1,4 +1,5 @@
 import unittest
+import warnings
 
 import matplotlib
 matplotlib.use('Agg')
@@ -19,6 +20,17 @@ class TestDirectionalVariogramInstantiation(unittest.TestCase):
         self.c = np.random.gamma(11, 2, (30, 2))
         np.random.seed(1306)
         self.v = np.random.normal(5, 4, 30)
+
+    def test_coincident_points_do_not_warn(self):
+        c = self.c.copy()
+        c[1] = c[0]
+
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', RuntimeWarning)
+            DV = DirectionalVariogram(c, self.v)
+
+        # the pair of coincident points has no direction
+        self.assertFalse(DV._direction_mask()[0])
 
     def test_standard_settings(self):
         DV = DirectionalVariogram(self.c, self.v, normalize=True)
