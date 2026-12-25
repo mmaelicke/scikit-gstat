@@ -145,7 +145,7 @@ def test_raster_metric():
             rcoords, shape=(50, 50), extent=(0, 100, 0, 100), samples=10, runs=2, rnd=rnd
         ),
     ],
-    ids=["probabalistic", "raster_equidistant"],
+    ids=["probabilistic", "raster_equidistant"],
 )
 def test_numpy_generator_as_rnd(make_space):
     rng = np.random.default_rng(42)
