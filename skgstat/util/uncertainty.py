@@ -3,7 +3,7 @@ Estimate uncertainties propagated through the Variogram
 using a MonteCarlo approach
 """
 from typing import Union, List
-from skgstat import Variogram
+from skgstat import Variogram, DirectionalVariogram
 import numpy as np
 from tqdm import tqdm
 from joblib import Parallel, delayed
@@ -136,6 +136,22 @@ def propagate(
     # add back the metric space
     args['coordinates'] = metricSpace
 
+    # describe() does not report the directional settings
+    cls = Variogram
+    if isinstance(variogram, DirectionalVariogram):
+        cls = DirectionalVariogram
+        model = variogram._directional_model
+        # predefined models are bound methods, pass them on by name
+        if getattr(model, '__self__', None) is variogram:
+            model = model.__name__.lstrip('_')
+        args.update(
+            coordinates=variogram.coordinates,
+            azimuth=variogram.azimuth,
+            tolerance=variogram.tolerance,
+            bandwidth=variogram.bandwidth,
+            directional_model=model
+        )
+
     # build the parameter field
     num_iter = kwargs.get('num_iter', 500)
     rng = np.random.default_rng(kwargs.get('seed'))
@@ -156,7 +172,7 @@ def propagate(
 
     # define the eval function
     def func(par):
-        vario = Variogram(**par)
+        vario = cls(**par)
         out = []
         if 'experimental' in evalf:
             out.append(vario.experimental)
