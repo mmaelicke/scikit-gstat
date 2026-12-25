@@ -1,4 +1,5 @@
 import importlib
+import re
 import unittest
 import warnings
 
@@ -346,11 +347,12 @@ class TestKrigingMultiprocessing(unittest.TestCase):
     def test_n_jobs_rejects_unsupported_model(self):
         rng = np.random.default_rng(1)
         c = rng.uniform(0, 10, (60, 2))
-        V = Variogram(c, np.sin(c[:, 0]), model='harmonize', maxlag=6)
-        ok = OrdinaryKriging(V, n_jobs=2)
+        for model in ('harmonize', 'spherical+gaussian'):
+            V = Variogram(c, np.sin(c[:, 0]), model=model, maxlag=6)
+            ok = OrdinaryKriging(V, n_jobs=2)
 
-        with self.assertRaisesRegex(ValueError, 'harmonize'):
-            ok.transform([3., 5.], [4., 5.])
+            with self.assertRaisesRegex(ValueError, re.escape(f"the model '{model}'")):
+                ok.transform([3., 5.], [4., 5.])
 
 
 if __name__ == '__main__':  # pragma: no cover

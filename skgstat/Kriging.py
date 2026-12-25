@@ -152,6 +152,11 @@ class OrdinaryKriging:
         unobserved locations, an instance of this class can either be called,
         or the `OrdinaryKriging.transform` method can be used.
 
+        .. versionchanged:: 1.0.30
+            Sums of models, such as ``'spherical+gaussian'``, are supported
+            with ``n_jobs=1``. Larger values of ``n_jobs`` raise a
+            ``ValueError`` for them.
+
         Parameters
         ----------
         variogram : Variogram
@@ -211,7 +216,7 @@ class OrdinaryKriging:
             if values is None:
                 values = variogram.values
             # Store model info for multiprocessing before converting to dict
-            self._model_name = variogram._model.__name__
+            self._model_name = variogram._model_name
             self._model_coef = variogram.cof
             variogram_descr = variogram.describe()
             if variogram_descr["model"] == "harmonize":
@@ -436,8 +441,8 @@ class OrdinaryKriging:
         ValueError
             If the process count is nonpositive (including -1), or parallel
             execution receives a variogram description or an unsupported
-            model such as harmonize. Errors while building the kriging
-            matrix in a worker propagate to the caller.
+            model such as harmonize or a sum of models. Errors while building
+            the kriging matrix in a worker propagate to the caller.
 
         """
         # reset the internal error counters
