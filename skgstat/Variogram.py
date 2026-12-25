@@ -1685,6 +1685,12 @@ class Variogram(object):
         _x = x[~np.isnan(y)]
         _y = y[~np.isnan(y)]
 
+        # drop the weights of empty lag classes as well
+        # the entropy weights are only calculated for non-empty lag classes
+        _sigma = self.fit_sigma
+        if _sigma is not None and len(_sigma) == len(y):
+            _sigma = np.asarray(_sigma)[~np.isnan(y)]
+
         # check if method is manual and a nugget was passed
         if self.fit_method == 'manual' and kwargs.get('nugget', False):
             self.use_nugget = True
@@ -1752,7 +1758,7 @@ class Variogram(object):
                 wrapped,
                 _x, _y,
                 method='trf',
-                sigma=self.fit_sigma,
+                sigma=_sigma,
                 p0=p0,
                 bounds=bounds,
                 **kwargs
@@ -1764,7 +1770,7 @@ class Variogram(object):
                 wrapped,
                 _x, _y,
                 method='lm',
-                sigma=self.fit_sigma,
+                sigma=_sigma,
                 p0=p0,
                 **kwargs
             )
@@ -1772,10 +1778,10 @@ class Variogram(object):
         # maximum-likelihood
         elif self.fit_method == 'ml':
             # check if the probabilities must be weighted
-            if self.fit_sigma is None:
-                sigma = np.ones(self.bins.size)
+            if _sigma is None:
+                sigma = np.ones(_x.size)
             else:
-                sigma = 1 / self.fit_sigma
+                sigma = 1 / _sigma
 
             # define the loss function to be minimized
             def ml(params):

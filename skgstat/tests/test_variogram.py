@@ -931,6 +931,30 @@ class TestVariogramFittingProcedure(unittest.TestCase):
             V.parameters, np.array([42.72, 1.21, 0.]), decimal=2
         )
 
+    def test_fit_sigma_with_empty_lag_classes(self):
+        # two clusters far apart leave the lag classes in between empty
+        np.random.seed(42)
+        c = np.vstack((
+            np.random.uniform(0, 10, (40, 2)),
+            np.random.uniform(100, 110, (40, 2))
+        ))
+        v = np.random.normal(10, 4, 80)
+
+        for method in ('trf', 'lm', 'ml'):
+            V = Variogram(c, v, n_lags=15, fit_method=method)
+            self.assertTrue(np.isnan(V.experimental).any())
+
+            # without weights, empty lag classes are ignored already
+            V.fit()
+            params = V.parameters
+
+            # uniform weights must not change the fit
+            V.fit(sigma=np.ones(15))
+            assert_array_almost_equal(V.parameters, params, decimal=6)
+
+            V.fit(sigma='linear')
+            self.assertTrue(np.isfinite(V.parameters).all())
+
     def test_manual_fit(self):
         V = Variogram(
             self.c,
