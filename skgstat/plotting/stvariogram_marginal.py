@@ -41,7 +41,7 @@ def matplotlib_marginal(stvariogram, axes=None, sharey=True, include_model=False
     ax = axes[0]
     ax2 = axes[1]
     ax3 = ax2.twinx()
-    ax3.get_shared_y_axes().join(ax3, ax)
+    ax3.sharey(ax)
 
     # plot the marginal experimental variogram
     ax.plot(stvariogram.xbins, stvariogram.XMarginal.experimental, x_style)

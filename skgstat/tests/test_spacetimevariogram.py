@@ -4,7 +4,7 @@ import numpy as np
 from numpy.testing import assert_array_almost_equal
 import matplotlib.pyplot as plt
 
-from skgstat import SpaceTimeVariogram
+from skgstat import SpaceTimeVariogram, plotting
 
 
 class TestSpaceTimeVariogramInitialization(unittest.TestCase):
@@ -191,6 +191,22 @@ class TestSpaceTimeVariogramPlots(unittest.TestCase):
                 'The passed ax object is not an instance '
                 'of mpl_toolkis.mplot3d.Axes3D.'
             )
+
+    def test_marginals_share_y_axis(self):
+        fig = SpaceTimeVariogram(self.c, self.v).marginals()
+
+        spatial, _, temporal = fig.axes
+        self.assertEqual(spatial.get_ylim(), temporal.get_ylim())
+        plt.close(fig)
+
+    def test_plotly_contour(self):
+        V = SpaceTimeVariogram(self.c, self.v)
+        plotting.backend('plotly')
+        try:
+            for fig in (V.contour(), V.contourf()):
+                self.assertEqual(fig.data[0].colorbar.title.side, 'right')
+        finally:
+            plotting.backend('matplotlib')
 
 
 if __name__ == '__main__':
