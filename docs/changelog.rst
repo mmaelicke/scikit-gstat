@@ -5,6 +5,10 @@ Changelog
 Version 1.1-rc
 ==============
 
+- [plotting] fixed ``SpaceTimeVariogram.contour`` and ``contourf`` with plotly 6 and newer, where ``titleside``
+  was removed, and ``SpaceTimeVariogram.marginals`` with matplotlib 3.8 and newer, where shared axes can no
+  longer be joined with ``get_shared_y_axes().join``.
+
 Version 1.0.29
 --------------
 

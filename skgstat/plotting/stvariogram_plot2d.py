@@ -104,8 +104,10 @@ def plotly_plot_2d(stvariogram, kind='contour', fig=None, **kwargs):
             ),
             line_width=lw,
             colorbar=dict(
-                title=f"semivariance ({stvariogram.estimator.__name__})",
-                titleside='right'
+                title=dict(
+                    text=f"semivariance ({stvariogram.estimator.__name__})",
+                    side='right'
+                )
             )
         )
     )
