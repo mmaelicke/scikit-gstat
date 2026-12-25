@@ -279,7 +279,7 @@ class ProbabalisticMetricSpace(MetricSpace):
             is considered infinite and not calculated.
         samples : float, int
             Number of samples (int) or fraction of coords to sample (float < 1).
-        rnd : numpy.random.RandomState, int
+        rnd : numpy.random.Generator, numpy.random.RandomState, int
             Random state to use for the sampling.
         """
         self.coords = coords.copy()
@@ -289,7 +289,7 @@ class ProbabalisticMetricSpace(MetricSpace):
         self.samples = samples
         if rnd is None:
             self.rnd = np.random
-        elif isinstance(rnd, np.random.RandomState):
+        elif isinstance(rnd, (np.random.RandomState, np.random.Generator)):
             self.rnd = rnd
         else:
             self.rnd = np.random.RandomState(
@@ -588,7 +588,7 @@ class RasterEquidistantMetricSpace(MetricSpace):
         verbose : bool
             Whether to print statements in the console
 
-        rnd : numpy.random.RandomState, int
+        rnd : numpy.random.Generator, numpy.random.RandomState, int
             Random state to use for the sampling.
         """
 
@@ -630,7 +630,7 @@ class RasterEquidistantMetricSpace(MetricSpace):
 
         if rnd is None:
             self.rnd = np.random.default_rng()
-        elif isinstance(rnd, np.random.RandomState):
+        elif isinstance(rnd, (np.random.RandomState, np.random.Generator)):
             self.rnd = rnd
         else:
             self.rnd = np.random.RandomState(

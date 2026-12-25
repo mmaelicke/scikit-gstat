@@ -135,3 +135,25 @@ def test_raster_metric():
         # this will throw a optimize warning on random data
         warnings.simplefilter('ignore')
         V = skg.Variogram(rems_sub, vals_sub)
+
+
+@pytest.mark.parametrize(
+    "make_space",
+    [
+        lambda rnd: skg.ProbabalisticMetricSpace(rcoords, samples=50, rnd=rnd),
+        lambda rnd: skg.RasterEquidistantMetricSpace(
+            rcoords, shape=(50, 50), extent=(0, 100, 0, 100), samples=10, runs=2, rnd=rnd
+        ),
+    ],
+    ids=["probabalistic", "raster_equidistant"],
+)
+def test_numpy_generator_as_rnd(make_space):
+    rng = np.random.default_rng(42)
+    space = make_space(rng)
+
+    # the passed generator is used as is, and seeding it reproduces the sample
+    assert space.rnd is rng
+    np.testing.assert_array_equal(
+        space.dists.toarray(),
+        make_space(np.random.default_rng(42)).dists.toarray(),
+    )

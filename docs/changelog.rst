@@ -5,6 +5,15 @@ Changelog
 Version 1.1-rc
 ==============
 
+Version 1.0.30
+--------------
+
+- [MetricSpace] :class:`ProbabalisticMetricSpace <skgstat.ProbabalisticMetricSpace>` and
+  :class:`RasterEquidistantMetricSpace <skgstat.RasterEquidistantMetricSpace>` accept a
+  ``numpy.random.Generator`` (e.g. from ``numpy.random.default_rng``) as ``rnd``, instead of raising a
+  ``TypeError``. Integer seeds and ``RandomState`` instances draw the same samples as before
+  (`#179 <https://github.com/mmaelicke/scikit-gstat/issues/179>`_).
+
 Version 1.0.29
 --------------
 
