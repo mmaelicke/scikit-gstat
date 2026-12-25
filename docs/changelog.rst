@@ -5,6 +5,11 @@ Changelog
 Version 1.1-rc
 ==============
 
+- [util] :func:`propagate <skgstat.util.uncertainty.propagate>` keeps the directional settings of a
+  :class:`DirectionalVariogram <skgstat.DirectionalVariogram>`. Before, the simulations were run as
+  omnidirectional :class:`Variogram <skgstat.Variogram>`, so the returned intervals did not describe
+  the passed instance.
+
 Version 1.0.29
 --------------
 
