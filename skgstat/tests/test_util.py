@@ -5,7 +5,7 @@ import pandas as pd
 from scipy.spatial.distance import pdist, squareform
 from scipy.stats import multivariate_normal
 
-from skgstat import Variogram
+from skgstat import OrdinaryKriging, Variogram
 from skgstat import data
 from skgstat.util import shannon_entropy
 from skgstat.util.cross_validation import jacknife
@@ -26,6 +26,22 @@ def test_shannon_entropy():
     h = shannon_entropy(x, bins=15)
 
     assert np.abs(h - 2.943) < 0.001
+
+
+@pytest.mark.parametrize('dim', [1, 3])
+def test_cross_validate_dimensions(dim):
+    rng = np.random.default_rng(1)
+    c = rng.uniform(0, 10, (30, dim))
+    v = np.sin(c[:, 0]) + rng.normal(0, .1, 30)
+    V = Variogram(c, v, maxlag=8)
+
+    deviations = []
+    for i in range(len(v)):
+        ok = OrdinaryKriging(V, coordinates=np.delete(V.coordinates, i, axis=0), values=np.delete(v, i))
+        deviations.append(ok.transform(*V.coordinates[[i]].T)[0] - v[i])
+    expected = np.sqrt(np.nanmean(np.square(deviations)))
+
+    assert V.cross_validate() == pytest.approx(expected)
 
 
 def test_jacknife():
