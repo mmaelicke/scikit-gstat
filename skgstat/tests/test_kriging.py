@@ -1,4 +1,5 @@
 import importlib
+import re
 import unittest
 import warnings
 
@@ -15,6 +16,49 @@ class TestKrigingWarnings(unittest.TestCase):
         importlib.reload(kriging_module)
 
         self.assertIs(warnings.showwarning, warning_handler)
+
+
+class TestKrigingSumModel(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(42)
+        self.c = rng.uniform(0, 10, (60, 2))
+        self.v = np.sin(self.c[:, 0]) + rng.normal(0, .7, 60)
+        self.target = np.array([[3., 4.], [5., 5.], [7., 6.]])
+
+    def _direct(self, V, search_range):
+        z, sigma = [], []
+        for p in self.target:
+            d = np.linalg.norm(self.c - p, axis=1)
+            idx = np.argsort(d)[:40]
+            idx = idx[d[idx] <= search_range]
+            n = len(idx)
+            pair = np.linalg.norm(self.c[idx][:, None] - self.c[idx][None], axis=2)
+            a = np.ones((n + 1, n + 1))
+            a[:n, :n] = V.fitted_model(pair.ravel()).reshape(n, n)
+            np.fill_diagonal(a, 0)
+            gamma = V.fitted_model(d[idx])
+            w = np.linalg.solve(a, np.append(gamma, 1))
+            z.append(w[:n] @ self.v[idx])
+            sigma.append(w[:n] @ gamma + w[n])
+        return np.array(z), np.array(sigma)
+
+    def test_sum_model_matches_direct_solve(self):
+        for model in ('spherical+gaussian', 'exponential+spherical'):
+            for use_nugget in (False, True):
+                V = Variogram(self.c, self.v, model=model, maxlag=6, use_nugget=use_nugget)
+                d = V.describe()
+                z, sigma = self._direct(V, max(d['effective_range_1'], d['effective_range_2']))
+
+                ok = OrdinaryKriging(V, max_points=40)
+                self.assertAlmostEqual(ok.sill + ok.nugget, V.fitted_model(np.array([1e6]))[0])
+                assert_array_almost_equal(ok.transform(*self.target.T), z)
+                assert_array_almost_equal(ok.sigma, sigma)
+
+                # a gaussian component without nugget makes the matrices
+                # ill-conditioned, too much for the estimate lookup table
+                if use_nugget or 'gaussian' not in model:
+                    estimate = OrdinaryKriging(V, max_points=40, mode='estimate', precision=10000)
+                    assert_array_almost_equal(estimate.transform(*self.target.T), z, decimal=2)
 
 
 class TestKrigingInstantiation(unittest.TestCase):
@@ -303,11 +347,12 @@ class TestKrigingMultiprocessing(unittest.TestCase):
     def test_n_jobs_rejects_unsupported_model(self):
         rng = np.random.default_rng(1)
         c = rng.uniform(0, 10, (60, 2))
-        V = Variogram(c, np.sin(c[:, 0]), model='harmonize', maxlag=6)
-        ok = OrdinaryKriging(V, n_jobs=2)
+        for model in ('harmonize', 'spherical+gaussian'):
+            V = Variogram(c, np.sin(c[:, 0]), model=model, maxlag=6)
+            ok = OrdinaryKriging(V, n_jobs=2)
 
-        with self.assertRaisesRegex(ValueError, 'harmonize'):
-            ok.transform([3., 5.], [4., 5.])
+            with self.assertRaisesRegex(ValueError, re.escape(f"the model '{model}'")):
+                ok.transform([3., 5.], [4., 5.])
 
 
 if __name__ == '__main__':  # pragma: no cover
