@@ -292,8 +292,8 @@ def genton(x):
     if n >= 500:
         k, q, = 1, 4
     else:
-        # get k  k is binom(N(x)/2+1, 2)
-        k = binom(n / 2 + 1, 2)
+        # get k  k is binom([N(x)/2]+1, 2), [] is the integer part
+        k = binom(n // 2 + 1, 2)
 
         # get q. Genton needs the kth quantile of q
         q = binom(n, 2)

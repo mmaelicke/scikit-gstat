@@ -70,6 +70,17 @@ class TestEstimator(unittest.TestCase):
         self.assertAlmostEqual(e(x1), 62.1, places=1)
         self.assertAlmostEqual(e(x2), 354.5, places=1)
 
+    def test_genton_odd_sample_size(self):
+        # extract actual estimator
+        e = genton.py_func
+
+        # all pairwise differences are 1, 2, 3, 4, 6, 7, 8, 12, 14, 15
+        x = np.array([0., 1., 3., 7., 15.])
+
+        # k = binom([5 / 2] + 1, 2) = 3 and q = binom(5, 2) = 10
+        # the 0.3 quantile of the differences is 3.7
+        self.assertAlmostEqual(e(x), 0.5 * (2.219 * 3.7)**2, places=6)
+
     def test_genton_nan(self):
         # extract actual estimator
         e = genton.py_func
